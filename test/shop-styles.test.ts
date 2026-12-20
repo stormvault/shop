@@ -2,6 +2,7 @@ import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
+import { shopButtonStyles } from "../src/shop-button";
 import { shopCommonStyles } from "../src/shop-common-styles";
 import { shopFormStyles } from "../src/shop-form-styles";
 
@@ -10,6 +11,7 @@ class TestCommonFormHost extends LitElement {
   static styles = [
     shopCommonStyles,
     shopFormStyles,
+    shopButtonStyles,
     css`
       .force-flex {
         display: flex;
@@ -23,7 +25,9 @@ class TestCommonFormHost extends LitElement {
         <header>
           <h1>Checkout</h1>
           <span>Shop is a demo app - form data will not be sent</span>
-          <shop-button responsive><a href="/">Finish</a></shop-button>
+          <shop-button responsive id="headerResponsiveBtn">
+            <a href="/" id="headerResponsiveLink">Finish</a>
+          </shop-button>
         </header>
         <div class="subsection" id="hiddenSub">
           <p class="empty-cart">Your cart is empty.</p>
@@ -32,6 +36,12 @@ class TestCommonFormHost extends LitElement {
           <h2>Account Information</h2>
           <p class="empty-cart" id="emptyCartText">Your cart is empty.</p>
           <div class="force-flex" id="hiddenItem" hidden>Hidden content</div>
+          <shop-button id="standardBtnWrapper">
+            <a href="/list/mens_outerwear" id="standardLink">Shop Now</a>
+          </shop-button>
+          <shop-button responsive id="ctaBtnWrapper">
+            <button type="button" id="ctaButton">Add to Cart</button>
+          </shop-button>
         </div>
       </div>
     `;
@@ -56,7 +66,7 @@ function mountTokensWrapper(): HTMLDivElement {
   return wrapper;
 }
 
-describe("shopCommonStyles and shopFormStyles", () => {
+describe("shopCommonStyles, shopFormStyles, and shopButtonStyles", () => {
   afterEach(async () => {
     document.body.innerHTML = "";
     await page.viewport(1280, 800);
@@ -73,9 +83,7 @@ describe("shopCommonStyles and shopFormStyles", () => {
     const header = root.querySelector("header")!;
     const h1 = root.querySelector("header > h1")!;
     const span = root.querySelector("header > span")!;
-    const responsiveBtn = root.querySelector(
-      "header > shop-button[responsive]",
-    )!;
+    const responsiveBtn = root.querySelector("#headerResponsiveBtn")!;
     const hiddenItem = root.querySelector("#hiddenItem")!;
 
     expect(getComputedStyle(header).textAlign).toBe("center");
@@ -129,5 +137,84 @@ describe("shopCommonStyles and shopFormStyles", () => {
     expect(emptyStyle.color).toBe("rgb(117, 117, 117)");
 
     expect(getComputedStyle(h2).fontSize).toBe("13px");
+  });
+
+  it("styles shop-button on desktop and shop-button[responsive] fixed-bottom CTA on <=767px mobile", async () => {
+    await page.viewport(1280, 800);
+    const wrapper = mountTokensWrapper();
+    const el = document.createElement("test-common-form-host");
+    wrapper.append(el);
+    await el.updateComplete;
+
+    const root = el.shadowRoot!;
+    const standardWrapper = root.querySelector<HTMLElement>(
+      "#standardBtnWrapper",
+    )!;
+    const standardLink =
+      root.querySelector<HTMLAnchorElement>("#standardLink")!;
+    const ctaWrapper = root.querySelector<HTMLElement>("#ctaBtnWrapper")!;
+    const ctaButton = root.querySelector<HTMLButtonElement>("#ctaButton")!;
+
+    expect(getComputedStyle(standardWrapper).display).toBe("inline-block");
+    const desktopLinkStyle = getComputedStyle(standardLink);
+    expect(desktopLinkStyle.borderTopWidth).toBe("2px");
+    expect(desktopLinkStyle.borderTopStyle).toBe("solid");
+    expect(desktopLinkStyle.borderTopColor).toBe("rgb(0, 0, 0)");
+    expect(desktopLinkStyle.backgroundColor).toBe("rgb(255, 255, 255)");
+    expect(desktopLinkStyle.color).toBe("rgb(32, 32, 32)");
+    expect(desktopLinkStyle.fontSize).toBe("14px");
+    expect(desktopLinkStyle.fontWeight).toBe("500");
+    expect(desktopLinkStyle.paddingTop).toBe("8px");
+    expect(desktopLinkStyle.paddingRight).toBe("44px");
+    expect(desktopLinkStyle.paddingBottom).toBe("8px");
+    expect(desktopLinkStyle.paddingLeft).toBe("44px");
+    expect(desktopLinkStyle.textTransform).toBe("uppercase");
+    expect(desktopLinkStyle.borderRadius).toBe("0px");
+
+    // Focus state on desktop turns #c5cad3 -> rgb(197, 202, 211)
+    standardLink.focus();
+    expect(getComputedStyle(standardLink).backgroundColor).toBe(
+      "rgb(197, 202, 211)",
+    );
+    standardLink.blur();
+
+    // Responsive button behaves like normal desktop button above 767px
+    expect(getComputedStyle(ctaWrapper).position).toBe("static");
+    expect(getComputedStyle(ctaButton).fontSize).toBe("14px");
+
+    // Switch to mobile <=767px
+    await page.viewport(375, 812);
+
+    const mobileWrapperStyle = getComputedStyle(ctaWrapper);
+    expect(mobileWrapperStyle.position).toBe("fixed");
+    expect(mobileWrapperStyle.bottom).toBe("0px");
+    expect(mobileWrapperStyle.left).toBe("0px");
+    expect(mobileWrapperStyle.right).toBe("0px");
+    expect(mobileWrapperStyle.height).toBe("64px");
+    expect(mobileWrapperStyle.zIndex).toBe("1");
+
+    const ctaRect = ctaButton.getBoundingClientRect();
+    expect(ctaRect.width).toBe(375);
+    expect(ctaRect.height).toBe(64);
+    expect(ctaRect.top).toBe(748);
+    expect(ctaRect.bottom).toBe(812);
+
+    const mobileBtnStyle = getComputedStyle(ctaButton);
+    expect(mobileBtnStyle.backgroundColor).toBe("rgb(23, 44, 80)");
+    expect(mobileBtnStyle.color).toBe("rgb(255, 255, 255)");
+    expect(mobileBtnStyle.borderTopStyle).toBe("none");
+    expect(mobileBtnStyle.fontSize).toBe("15px");
+    expect(mobileBtnStyle.paddingTop).toBe("20px");
+
+    // Focus state on mobile responsive keeps --app-accent-color
+    ctaButton.focus();
+    expect(getComputedStyle(ctaButton).backgroundColor).toBe("rgb(23, 44, 80)");
+    ctaButton.blur();
+
+    // Non-responsive shop-button remains bordered white inline-block on mobile
+    expect(getComputedStyle(standardWrapper).position).toBe("static");
+    expect(getComputedStyle(standardLink).backgroundColor).toBe(
+      "rgb(255, 255, 255)",
+    );
   });
 });
