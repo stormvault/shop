@@ -8,7 +8,7 @@ const chromeExecutablePath =
 export default defineConfig({
   publicDir: false,
   optimizeDeps: {
-    include: ["dompurify"],
+    include: ["dompurify", "@oddbird/popover-polyfill"],
   },
   plugins: [shopStaticAssetsPlugin()],
   test: {
