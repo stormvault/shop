@@ -38,7 +38,7 @@ export const shopSelectStyles = css`
     background-color: transparent;
     border-radius: 0;
     font: inherit;
-    line-height: normal;
+    line-height: 1.0625;
     font-size: 1em;
     font-weight: 300;
     color: var(--app-primary-color);
