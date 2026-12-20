@@ -147,6 +147,9 @@ export function shopStaticAssetsPlugin(): Plugin {
 
 export default defineConfig({
   publicDir: false,
+  optimizeDeps: {
+    entries: ["index.html"],
+  },
   build: {
     target: "es2022",
     outDir: "dist",
