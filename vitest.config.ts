@@ -7,6 +7,9 @@ const chromeExecutablePath =
 
 export default defineConfig({
   publicDir: false,
+  optimizeDeps: {
+    include: ["dompurify"],
+  },
   plugins: [shopStaticAssetsPlugin()],
   test: {
     include: ["test/**/*.test.ts"],
