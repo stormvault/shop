@@ -136,12 +136,12 @@ describe("shopInputStyles, shopSelectStyles, and shopCheckboxStyles", () => {
     expect(getComputedStyle(emailUnderline).transitionDuration).toBe("0.2s");
     host.setAttribute("no-transitions", "");
 
-    // Resting state: 1px #ccc border, opacity 0.5 label at -1.9em (-30.4px at 16px), collapsed underline, hidden error
+    // Resting state: 1px #ccc border, opacity 0.62 label (#757575 = 4.68:1 WCAG AA) at -1.9em (-30.4px at 16px), collapsed underline, hidden error
     expect(getComputedStyle(emailDecorator).borderTopColor).toBe(
       "rgb(204, 204, 204)",
     );
     expect(getComputedStyle(emailDecorator).borderTopWidth).toBe("1px");
-    expect(getComputedStyle(emailLabel).opacity).toBe("0.5");
+    expect(getComputedStyle(emailLabel).opacity).toBe("0.62");
     expect(getComputedStyle(emailLabel).transform).toBe(
       "matrix(1, 0, 0, 1, 0, -30.4)",
     );
