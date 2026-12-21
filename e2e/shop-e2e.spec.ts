@@ -676,7 +676,7 @@ test.describe("SHOP E2E user journeys and WCAG 2.1 AA accessibility", () => {
     );
   });
 
-  test("renders Lit and Stormvault Networks footer attribution, exact links, 68px layout height, and WCAG 2.1 AA compliance on desktop and narrow mobile", async ({
+  test("renders Lit and Stormvault Networks footer attribution, exact links, 68px layout height, focus-visible states, 200% zoom reflow, forced-colors outline, and WCAG 2.1 AA compliance", async ({
     page,
   }) => {
     const guards = await attachErrorGuards(page);
@@ -684,6 +684,7 @@ test.describe("SHOP E2E user journeys and WCAG 2.1 AA accessibility", () => {
     for (const viewport of [
       { width: 1280, height: 800, label: "Desktop 1280px" },
       { width: 360, height: 640, label: "Mobile 360px" },
+      { width: 320, height: 568, label: "Mobile 320px (WCAG 1.4.10 Reflow)" },
     ]) {
       await page.setViewportSize({
         width: viewport.width,
@@ -713,6 +714,7 @@ test.describe("SHOP E2E user journeys and WCAG 2.1 AA accessibility", () => {
 
       const metrics = await footer.evaluate((el) => {
         const demoLabel = el.querySelector(".demo-label");
+        const links = Array.from(el.querySelectorAll("a"));
         const attributionText = Array.from(el.childNodes)
           .filter((node) => node !== demoLabel)
           .map((node) => node.textContent ?? "")
@@ -721,9 +723,17 @@ test.describe("SHOP E2E user journeys and WCAG 2.1 AA accessibility", () => {
           .trim();
         return {
           height: el.getBoundingClientRect().height,
+          footerColor: getComputedStyle(el).color,
+          linkColors: links.map((a) => getComputedStyle(a).color),
+          linkDecorations: links.map(
+            (a) => getComputedStyle(a).textDecorationLine,
+          ),
           attributionText,
           fullText: el.textContent ?? "",
           demoLabelText: demoLabel?.textContent?.trim() ?? "",
+          horizOverflow:
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
         };
       });
 
@@ -733,10 +743,155 @@ test.describe("SHOP E2E user journeys and WCAG 2.1 AA accessibility", () => {
       expect(metrics.demoLabelText, viewport.label).toBe("Demo Only");
       expect(metrics.fullText, viewport.label).not.toContain("Polymer");
       expect(metrics.height, viewport.label).toBe(68);
+      expect(metrics.footerColor, viewport.label).toBe("rgb(117, 117, 117)");
+      expect(metrics.linkColors, viewport.label).toEqual([
+        "rgb(117, 117, 117)",
+        "rgb(117, 117, 117)",
+      ]);
+      for (const deco of metrics.linkDecorations) {
+        expect(deco, viewport.label).toContain("underline");
+      }
+      expect(metrics.horizOverflow, viewport.label).toBeLessThanOrEqual(0);
       await expectZeroCriticalOrSeriousA11yViolations(
         page,
         `Footer (${viewport.label})`,
       );
+    }
+
+    // Keyboard Tab navigation triggers :focus-visible color transition and keeps native focus ring.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("shop-app")).not.toHaveAttribute(
+      "unresolved",
+      "",
+    );
+    await page.locator("shop-app >> shop-home >> shop-button a").last().focus();
+
+    for (const expectedHref of [
+      "https://lit.dev/",
+      "https://www.stormvault.net",
+    ]) {
+      await page.keyboard.press("Tab");
+      const active = await getDeepActiveElementInfo(page);
+      expect(active.tagName).toBe("a");
+      expect(active.href).toBe(expectedHref);
+      const focusStyles = await page
+        .locator(`shop-app >> footer > a[href="${expectedHref}"]`)
+        .evaluate((el) => {
+          const cs = getComputedStyle(el);
+          return {
+            matchesFocusVisible: el.matches(":focus-visible"),
+            color: cs.color,
+            outlineStyle: cs.outlineStyle,
+          };
+        });
+      expect(focusStyles.matchesFocusVisible, expectedHref).toBe(true);
+      expect(focusStyles.color, expectedHref).toBe("rgb(32, 32, 32)");
+      expect(focusStyles.outlineStyle, expectedHref).not.toBe("none");
+    }
+
+    // WCAG 1.4.4 Resize Text: 200% text zoom (26px) on 360px Home and 1280px Detail without overlap or line collision.
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.evaluate(() => {
+      document.body.style.fontSize = "26px";
+    });
+    const mobileZoomMetrics = await page.evaluate(() => {
+      const app = document.querySelector("shop-app")!;
+      const root = app.shadowRoot!;
+      const footer = root.querySelector<HTMLElement>("footer")!;
+      const home = root.querySelector<HTMLElement>("shop-home")!;
+      const demoLabel = root.querySelector<HTMLElement>(".demo-label")!;
+      const links = Array.from(footer.querySelectorAll("a"));
+      let maxHomeChildBottom = 0;
+      for (const child of home.shadowRoot!.querySelectorAll<HTMLElement>("*")) {
+        const rect = child.getBoundingClientRect();
+        if (rect.height > 0 && rect.bottom > maxHomeChildBottom) {
+          maxHomeChildBottom = rect.bottom;
+        }
+      }
+      const lineRects = links.flatMap((link) =>
+        Array.from(link.getClientRects()),
+      );
+      const rows = Array.from(
+        new Map(lineRects.map((rect) => [Math.round(rect.top), rect])).values(),
+      ).sort((a, b) => a.top - b.top);
+      let maxLineOverlap = 0;
+      for (let i = 1; i < rows.length; i += 1) {
+        maxLineOverlap = Math.max(
+          maxLineOverlap,
+          rows[i - 1]!.bottom - rows[i]!.top,
+        );
+      }
+      return {
+        lineHeight: Number.parseFloat(getComputedStyle(footer).lineHeight),
+        footerTop: footer.getBoundingClientRect().top,
+        maxHomeChildBottom,
+        maxLineOverlap,
+        demoOverflowX: demoLabel.scrollWidth - demoLabel.clientWidth,
+        horizOverflow:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      };
+    });
+    expect(mobileZoomMetrics.lineHeight).toBeGreaterThan(26);
+    expect(mobileZoomMetrics.footerTop).toBeGreaterThanOrEqual(
+      mobileZoomMetrics.maxHomeChildBottom,
+    );
+    expect(mobileZoomMetrics.maxLineOverlap).toBeLessThanOrEqual(0);
+    expect(mobileZoomMetrics.demoOverflowX).toBeLessThanOrEqual(0);
+    expect(mobileZoomMetrics.horizOverflow).toBeLessThanOrEqual(0);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/detail/mens_outerwear/Men+s+Tech+Shell+Full-Zip", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.locator("shop-app >> shop-detail >> .detail h1"),
+    ).toHaveText("Men's Tech Shell Full-Zip");
+    await page.evaluate(() => {
+      document.body.style.fontSize = "26px";
+    });
+    const detailZoomMetrics = await page.evaluate(() => {
+      const app = document.querySelector("shop-app")!;
+      const root = app.shadowRoot!;
+      const footer = root.querySelector<HTMLElement>("footer")!;
+      const addToCart = root
+        .querySelector("shop-detail")!
+        .shadowRoot!.querySelector<HTMLElement>(".detail shop-button button")!;
+      return {
+        footerTop: footer.getBoundingClientRect().top,
+        addToCartBottom: addToCart.getBoundingClientRect().bottom,
+        horizOverflow:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      };
+    });
+    expect(detailZoomMetrics.footerTop).toBeGreaterThan(
+      detailZoomMetrics.addToCartBottom,
+    );
+    expect(detailZoomMetrics.horizOverflow).toBeLessThanOrEqual(0);
+
+    // Forced Colors Mode preserves link underlines and renders a visible .demo-label outline boundary.
+    await page.emulateMedia({ forcedColors: "active" });
+    try {
+      const forcedColorsMetrics = await page
+        .locator("shop-app >> footer")
+        .evaluate((el) => {
+          const demoLabel = el.querySelector<HTMLElement>(".demo-label")!;
+          const links = Array.from(el.querySelectorAll("a"));
+          return {
+            demoOutlineStyle: getComputedStyle(demoLabel).outlineStyle,
+            linkDecorations: links.map(
+              (a) => getComputedStyle(a).textDecorationLine,
+            ),
+          };
+        });
+      expect(forcedColorsMetrics.demoOutlineStyle).not.toBe("none");
+      for (const deco of forcedColorsMetrics.linkDecorations) {
+        expect(deco).toContain("underline");
+      }
+    } finally {
+      await page.emulateMedia({ forcedColors: "none" });
     }
 
     expect(guards.consoleErrors).toEqual([]);
