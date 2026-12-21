@@ -59,11 +59,11 @@ export const shopInputStyles = css`
     transition: transform 0.2s ease-in;
   }
 
-  /* input label */
+  /* input label (0.62 on #202020 = #757575, 4.68:1 WCAG 2.1 AA contrast) */
   shop-input > shop-md-decorator > label {
     display: block;
     pointer-events: none;
-    opacity: 0.5;
+    opacity: 0.62;
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;

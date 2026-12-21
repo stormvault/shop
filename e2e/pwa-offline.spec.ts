@@ -373,9 +373,7 @@ test.describe("PWA manifest, Service Worker offline caching, and CSP", () => {
 
     // Add item to cart -> lazy-loads and opens <shop-cart-modal> under strict CSP + Trusted Types.
     await page
-      .locator(
-        'shop-app >> shop-detail >> button[aria-label="Add this item to cart"]',
-      )
+      .locator("shop-app >> shop-detail >> .detail shop-button button")
       .click();
     const cartModal = page.locator("shop-app >> shop-cart-modal >> dialog");
     await expect(cartModal).toBeVisible();
