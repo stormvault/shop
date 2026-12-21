@@ -228,15 +228,17 @@ export class ShopApp extends LitElement {
       text-align: center;
       margin-top: 20px;
       line-height: 24px;
+      color: var(--app-secondary-color);
     }
 
     footer > a {
       color: var(--app-secondary-color);
-      text-decoration: none;
+      text-decoration: underline;
     }
 
-    footer > a:hover {
-      text-decoration: underline;
+    footer > a:hover,
+    footer > a:focus-visible {
+      color: var(--app-primary-color);
     }
 
     .demo-label {
@@ -921,9 +923,8 @@ export class ShopApp extends LitElement {
       </div>
 
       <footer>
-        <a href="https://www.polymer-project.org/3.0/toolbox/"
-          >Made by Polymer</a
-        >
+        Made with <a href="https://lit.dev/">Lit</a> by
+        <a href="https://www.stormvault.net">Stormvault Networks</a>
         <div class="demo-label">Demo Only</div>
       </footer>
 
