@@ -27,6 +27,36 @@ import {
   type ShopPage,
 } from "./utils/router";
 
+const SERVICE_WORKER_URL = "/service-worker.js";
+let cachedSwTrustedUrl: string | null = null;
+
+function getTrustedServiceWorkerUrl(): string {
+  if (cachedSwTrustedUrl !== null) {
+    return cachedSwTrustedUrl;
+  }
+  const tt = window.trustedTypes;
+  if (!tt) {
+    cachedSwTrustedUrl = SERVICE_WORKER_URL;
+    return cachedSwTrustedUrl;
+  }
+  try {
+    const policy = tt.createPolicy("shop-sw", {
+      createScriptURL: (input: string) => {
+        if (input !== SERVICE_WORKER_URL) {
+          throw new TypeError(`Disallowed Service Worker URL: ${input}`);
+        }
+        return input;
+      },
+    });
+    cachedSwTrustedUrl = policy.createScriptURL(
+      SERVICE_WORKER_URL,
+    ) as unknown as string;
+    return cachedSwTrustedUrl;
+  } catch {
+    return SERVICE_WORKER_URL;
+  }
+}
+
 markPerf("shop-app - before register");
 
 @customElement("shop-app")
@@ -525,7 +555,7 @@ export class ShopApp extends LitElement {
           }
           if (import.meta.env.PROD && "serviceWorker" in navigator) {
             void navigator.serviceWorker
-              .register("/service-worker.js", { scope: "/" })
+              .register(getTrustedServiceWorkerUrl(), { scope: "/" })
               .catch(() => {});
           }
           if (!this._networkListenersAttached) {
