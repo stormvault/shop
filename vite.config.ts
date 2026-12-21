@@ -154,6 +154,21 @@ export default defineConfig({
   build: {
     target: "es2022",
     outDir: "dist",
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (
+            id.includes("/node_modules/lit/") ||
+            id.includes("/node_modules/@lit/") ||
+            id.includes("/node_modules/lit-html/") ||
+            id.includes("/node_modules/lit-element/")
+          ) {
+            return "lit-vendor";
+          }
+          return undefined;
+        },
+      },
+    },
   },
   plugins: [
     shopStaticAssetsPlugin(),

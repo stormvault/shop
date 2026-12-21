@@ -16,10 +16,11 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
-    "format:check": "prettier --check --no-error-on-unmatched-pattern \"src/**/*.ts\" \"test/**/*.ts\" \"e2e/**/*.ts\" \"*.ts\" \"eslint.config.js\"",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern \"src/**/*.ts\" \"test/**/*.ts\" \"e2e/**/*.ts\" \"scripts/**/*.mjs\" \"*.ts\" \"eslint.config.js\"",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run build"
+    "verify:build": "node scripts/verify-build.mjs",
+    "verify": "npm run format:check && npm run typecheck && npm run lint && npm test && npm run build && npm run verify:build"
   },
   "dependencies": {
     "@oddbird/popover-polyfill": "^0.7.3",

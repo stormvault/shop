@@ -23,7 +23,7 @@ export default tseslint.config(
   },
   js.configs.recommended,
   {
-    files: ["eslint.config.js"],
+    files: ["eslint.config.js", "scripts/**/*.mjs"],
     languageOptions: {
       globals: {
         ...globals.node,
