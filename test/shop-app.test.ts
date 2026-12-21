@@ -89,10 +89,28 @@ describe("shop-app shell integration", () => {
 
     const footer = root.querySelector("footer")!;
     expect(footer.getBoundingClientRect().height).toBe(68);
-    expect(root.querySelector("footer > a")?.textContent).toBe(
-      "Made by Polymer",
+    const footerLinks = Array.from(
+      root.querySelectorAll<HTMLAnchorElement>("footer > a"),
+    );
+    expect(footerLinks).toHaveLength(2);
+    expect(footerLinks[0]!.textContent).toBe("Lit");
+    expect(footerLinks[0]!.getAttribute("href")).toBe("https://lit.dev/");
+    expect(footerLinks[1]!.textContent).toBe("Stormvault Networks");
+    expect(footerLinks[1]!.getAttribute("href")).toBe(
+      "https://www.stormvault.net",
     );
     const demoLabel = root.querySelector<HTMLElement>(".demo-label")!;
+    const footerAttributionText = Array.from(footer.childNodes)
+      .filter((node) => node !== demoLabel)
+      .map((node) => node.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(footerAttributionText).toBe("Made with Lit by Stormvault Networks");
+    expect(footer.textContent).not.toContain("Polymer");
+    for (const link of footerLinks) {
+      expect(getComputedStyle(link).textDecorationLine).toContain("underline");
+    }
     expect(demoLabel.getBoundingClientRect().width).toBe(120);
     expect(demoLabel.getBoundingClientRect().height).toBe(36);
 
@@ -347,5 +365,47 @@ describe("shop-app shell integration", () => {
     expect(snackbar.opened).toBe(true);
     expect(snackbar.textContent).toBe("You are online");
     snackbar.close();
+  });
+
+  it("keeps 68px single-line footer layout on narrow 360px mobile viewports and does not SPA-intercept external footer links", async () => {
+    await page.viewport(360, 640);
+    const el = await mountApp("/");
+    const root = el.shadowRoot!;
+
+    const footer = root.querySelector("footer")!;
+    expect(footer.getBoundingClientRect().height).toBe(68);
+
+    const footerLinks = Array.from(
+      root.querySelectorAll<HTMLAnchorElement>("footer > a"),
+    );
+    expect(footerLinks.map((a) => a.getAttribute("href"))).toEqual([
+      "https://lit.dev/",
+      "https://www.stormvault.net",
+    ]);
+
+    // Verify ShopRouter does not call preventDefault() on external footer anchors.
+    const interceptedStates: boolean[] = [];
+    const guardExternalNav = (event: MouseEvent) => {
+      interceptedStates.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    window.addEventListener("click", guardExternalNav);
+    try {
+      for (const link of footerLinks) {
+        link.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            composed: true,
+            cancelable: true,
+            button: 0,
+          }),
+        );
+      }
+    } finally {
+      window.removeEventListener("click", guardExternalNav);
+    }
+    expect(interceptedStates).toEqual([false, false]);
+    expect(el.page).toBe("home");
+    expect(window.location.pathname).toBe("/");
   });
 });
