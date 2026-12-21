@@ -675,4 +675,72 @@ test.describe("SHOP E2E user journeys and WCAG 2.1 AA accessibility", () => {
       "Mobile 360px Cart (populated)",
     );
   });
+
+  test("renders Lit and Stormvault Networks footer attribution, exact links, 68px layout height, and WCAG 2.1 AA compliance on desktop and narrow mobile", async ({
+    page,
+  }) => {
+    const guards = await attachErrorGuards(page);
+
+    for (const viewport of [
+      { width: 1280, height: 800, label: "Desktop 1280px" },
+      { width: 360, height: 640, label: "Mobile 360px" },
+    ]) {
+      await page.setViewportSize({
+        width: viewport.width,
+        height: viewport.height,
+      });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(page.locator("shop-app")).not.toHaveAttribute(
+        "unresolved",
+        "",
+      );
+
+      const footer = page.locator("shop-app >> footer");
+      await expect(footer).toBeVisible();
+
+      const footerLinks = footer.locator("> a");
+      await expect(footerLinks).toHaveCount(2);
+      await expect(footerLinks.nth(0)).toHaveText("Lit");
+      await expect(footerLinks.nth(0)).toHaveAttribute(
+        "href",
+        "https://lit.dev/",
+      );
+      await expect(footerLinks.nth(1)).toHaveText("Stormvault Networks");
+      await expect(footerLinks.nth(1)).toHaveAttribute(
+        "href",
+        "https://www.stormvault.net",
+      );
+
+      const metrics = await footer.evaluate((el) => {
+        const demoLabel = el.querySelector(".demo-label");
+        const attributionText = Array.from(el.childNodes)
+          .filter((node) => node !== demoLabel)
+          .map((node) => node.textContent ?? "")
+          .join("")
+          .replace(/\s+/g, " ")
+          .trim();
+        return {
+          height: el.getBoundingClientRect().height,
+          attributionText,
+          fullText: el.textContent ?? "",
+          demoLabelText: demoLabel?.textContent?.trim() ?? "",
+        };
+      });
+
+      expect(metrics.attributionText, viewport.label).toBe(
+        "Made with Lit by Stormvault Networks",
+      );
+      expect(metrics.demoLabelText, viewport.label).toBe("Demo Only");
+      expect(metrics.fullText, viewport.label).not.toContain("Polymer");
+      expect(metrics.height, viewport.label).toBe(68);
+      await expectZeroCriticalOrSeriousA11yViolations(
+        page,
+        `Footer (${viewport.label})`,
+      );
+    }
+
+    expect(guards.consoleErrors).toEqual([]);
+    expect(guards.pageErrors).toEqual([]);
+    expect(await guards.getCspViolations()).toEqual([]);
+  });
 });
