@@ -419,13 +419,7 @@ export class ShopDetail extends LitElement {
             <p id="desc"></p>
           </div>
           <shop-button responsive>
-            <button
-              type="button"
-              aria-label="Add this item to cart"
-              @click=${this._addToCart}
-            >
-              Add to Cart
-            </button>
+            <button type="button" @click=${this._addToCart}>Add to Cart</button>
           </shop-button>
         </div>
       </div>
