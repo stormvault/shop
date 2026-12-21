@@ -108,7 +108,9 @@ describe("shop-app shell integration", () => {
       .trim();
     expect(footerAttributionText).toBe("Made with Lit by Stormvault Networks");
     expect(footer.textContent).not.toContain("Polymer");
+    expect(getComputedStyle(footer).color).toBe("rgb(117, 117, 117)");
     for (const link of footerLinks) {
+      expect(getComputedStyle(link).color).toBe("rgb(117, 117, 117)");
       expect(getComputedStyle(link).textDecorationLine).toContain("underline");
     }
     expect(demoLabel.getBoundingClientRect().width).toBe(120);
@@ -367,13 +369,16 @@ describe("shop-app shell integration", () => {
     snackbar.close();
   });
 
-  it("keeps 68px single-line footer layout on narrow 360px mobile viewports and does not SPA-intercept external footer links", async () => {
+  it("keeps 68px single-line footer layout on narrow 360px and 320px mobile viewports and does not SPA-intercept external footer links", async () => {
     await page.viewport(360, 640);
     const el = await mountApp("/");
     const root = el.shadowRoot!;
 
     const footer = root.querySelector("footer")!;
     expect(footer.getBoundingClientRect().height).toBe(68);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    );
 
     const footerLinks = Array.from(
       root.querySelectorAll<HTMLAnchorElement>("footer > a"),
@@ -407,5 +412,64 @@ describe("shop-app shell integration", () => {
     expect(interceptedStates).toEqual([false, false]);
     expect(el.page).toBe("home");
     expect(window.location.pathname).toBe("/");
+
+    // WCAG 1.4.10 Reflow minimum width (320px) stays single-line with zero horizontal overflow.
+    await page.viewport(320, 568);
+    await el.updateComplete;
+    expect(footer.getBoundingClientRect().height).toBe(68);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    );
+  });
+
+  it("reflows footer cleanly at 200% text zoom on 360px mobile without colliding lines or overlapping page content", async () => {
+    await page.viewport(360, 640);
+    document.body.style.fontSize = "26px";
+    const el = await mountApp("/");
+    const root = el.shadowRoot!;
+
+    const footer = root.querySelector<HTMLElement>("footer")!;
+    const home = root.querySelector<HTMLElement>("shop-home")!;
+    const demoLabel = root.querySelector<HTMLElement>(".demo-label")!;
+    const footerLinks = Array.from(
+      root.querySelectorAll<HTMLAnchorElement>("footer > a"),
+    );
+
+    // Unitless line-height scales proportionally above the 26px zoomed font size.
+    const computedLineHeight = Number.parseFloat(
+      getComputedStyle(footer).lineHeight,
+    );
+    expect(computedLineHeight).toBeGreaterThan(26);
+
+    // Footer sits below all visible Home content (e.g. SHOP NOW buttons) with zero overlap.
+    const footerRect = footer.getBoundingClientRect();
+    let maxHomeChildBottom = 0;
+    for (const child of home.shadowRoot!.querySelectorAll<HTMLElement>("*")) {
+      const rect = child.getBoundingClientRect();
+      if (rect.height > 0 && rect.bottom > maxHomeChildBottom) {
+        maxHomeChildBottom = rect.bottom;
+      }
+    }
+    expect(footerRect.top).toBeGreaterThanOrEqual(maxHomeChildBottom);
+
+    // Wrapped attribution lines do not vertically overlap each other.
+    const lineRects = footerLinks.flatMap((link) =>
+      Array.from(link.getClientRects()),
+    );
+    const distinctRows = Array.from(
+      new Map(lineRects.map((rect) => [Math.round(rect.top), rect])).values(),
+    ).sort((a, b) => a.top - b.top);
+    for (let i = 1; i < distinctRows.length; i += 1) {
+      expect(distinctRows[i]!.top).toBeGreaterThanOrEqual(
+        distinctRows[i - 1]!.bottom,
+      );
+    }
+
+    // Demo Only badge expands intrinsically to keep text readable without horizontal overflow.
+    expect(demoLabel.scrollWidth).toBeLessThanOrEqual(demoLabel.clientWidth);
+    expect(demoLabel.getBoundingClientRect().width).toBeGreaterThan(120);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    );
   });
 });
