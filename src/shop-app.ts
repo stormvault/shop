@@ -63,11 +63,11 @@ markPerf("shop-app - before register");
 export class ShopApp extends LitElement {
   static styles = css`
     :host {
-      display: block;
+      display: flex;
+      flex-direction: column;
       position: relative;
       padding-top: 130px;
-      padding-bottom: 64px;
-      min-height: 100vh;
+      min-height: calc(100vh + 64px);
       --app-primary-color: #202020;
       --app-secondary-color: #757575;
       --app-accent-color: #172c50;
@@ -212,6 +212,8 @@ export class ShopApp extends LitElement {
     }
 
     .pages {
+      flex: 1 0 auto;
+      width: 100%;
       max-width: 1440px;
       margin: 0 auto;
     }
@@ -221,13 +223,11 @@ export class ShopApp extends LitElement {
     }
 
     footer {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
+      margin-top: -4px;
+      padding-inline: 16px;
       text-align: center;
-      margin-top: 20px;
-      line-height: 24px;
+      line-height: 1.846154;
+      overflow-wrap: break-word;
       color: var(--app-secondary-color);
     }
 
@@ -243,12 +243,20 @@ export class ShopApp extends LitElement {
 
     .demo-label {
       box-sizing: border-box;
-      width: 120px;
+      min-width: 120px;
+      width: fit-content;
+      max-width: 100%;
       padding: 6px;
       margin: 8px auto 0;
       background-color: var(--app-primary-color);
       color: white;
       text-transform: uppercase;
+    }
+
+    @media (forced-colors: active) {
+      .demo-label {
+        outline: 1px solid CanvasText;
+      }
     }
 
     @media (max-width: 767px) {
