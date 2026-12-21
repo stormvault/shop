@@ -1,6 +1,6 @@
-runtime: nodejs10
+runtime: nodejs20
 handlers:
-  - url: '.*'
+  - url: ".*"
     script: auto
     secure: always
     redirect_http_response_code: 301

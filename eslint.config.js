@@ -12,7 +12,6 @@ export default tseslint.config(
       "gulpfile.js",
       "sw-precache-config.js",
       "service-worker.js",
-      "server/**",
       "dist/**",
       "build/**",
       "node_modules/**",
@@ -23,7 +22,12 @@ export default tseslint.config(
   },
   js.configs.recommended,
   {
-    files: ["eslint.config.js", "scripts/**/*.mjs"],
+    files: [
+      "eslint.config.js",
+      "scripts/**/*.mjs",
+      "server/**/*.mjs",
+      "test/**/*.mjs",
+    ],
     languageOptions: {
       globals: {
         ...globals.node,
