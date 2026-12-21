@@ -32,6 +32,16 @@ export default tseslint.config(
       },
     },
   },
+  {
+    files: ["scripts/compare-visual-parity.mjs"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+        ...globals.es2022,
+      },
+    },
+  },
   ...tseslint.configs.recommended.map((config) => ({
     ...config,
     files: ["**/*.ts"],

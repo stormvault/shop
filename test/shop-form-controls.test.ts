@@ -242,7 +242,8 @@ describe("shopInputStyles, shopSelectStyles, and shopCheckboxStyles", () => {
     const prefix = countryWrap.querySelector<HTMLElement>("[prefix]")!;
 
     expect(getComputedStyle(select).appearance).toBe("none");
-    expect(getComputedStyle(select).fontFamily).toContain("Roboto");
+    expect(getComputedStyle(select).fontSize).toBe("16px");
+    expect(getComputedStyle(select).fontWeight).toBe("300");
     expect(getComputedStyle(decorator).borderTopWidth).toBe("1px");
     expect(getComputedStyle(decorator).borderTopColor).toBe(
       "rgb(204, 204, 204)",

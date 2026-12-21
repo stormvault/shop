@@ -24,7 +24,6 @@ export const shopButtonStyles = css`
     appearance: none;
   }
 
-  shop-button > *:focus,
   shop-button > *:focus-visible {
     background-color: #c5cad3;
   }
@@ -55,7 +54,6 @@ export const shopButtonStyles = css`
       font-size: 15px;
     }
 
-    shop-button[responsive] > *:focus,
     shop-button[responsive] > *:focus-visible {
       background-color: var(--app-accent-color);
     }
