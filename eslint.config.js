@@ -8,9 +8,6 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   {
     ignores: [
-      "src/*.js",
-      "gulpfile.js",
-      "sw-precache-config.js",
       "service-worker.js",
       "dist/**",
       "build/**",
