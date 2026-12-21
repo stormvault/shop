@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 import { defineConfig, type Plugin, type ResolvedConfig } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
 
 const STATIC_DIRS = ["data", "images"] as const;
 const STATIC_FILES = ["manifest.json"] as const;
@@ -119,7 +120,7 @@ export function shopStaticAssetsPlugin(): Plugin {
         createReadStream(assetPath).pipe(res);
       });
     },
-    closeBundle() {
+    writeBundle() {
       if (resolvedConfig.command !== "build") {
         return;
       }
@@ -154,5 +155,52 @@ export default defineConfig({
     target: "es2022",
     outDir: "dist",
   },
-  plugins: [shopStaticAssetsPlugin()],
+  plugins: [
+    shopStaticAssetsPlugin(),
+    VitePWA({
+      strategies: "generateSW",
+      filename: "service-worker.js",
+      injectRegister: null,
+      manifest: false,
+      workbox: {
+        inlineWorkboxRuntime: true,
+        globPatterns: [
+          "index.html",
+          "manifest.json",
+          "assets/*.{js,css}",
+          "images/*.{png,jpg,jpeg,svg,webp,ico}",
+        ],
+        globIgnores: ["data/**/*", "service-worker.js"],
+        navigateFallback: "/index.html",
+        navigateFallbackDenylist: [/^\/data\//, /^\/images\//, /^\/assets\//],
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        runtimeCaching: [
+          {
+            urlPattern: /\/data\/.+\.json$/,
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "shop-data-json",
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+              },
+            },
+          },
+          {
+            urlPattern: /\/data\/images\/.+/,
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "shop-data-images",
+              expiration: {
+                maxEntries: 200,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+              },
+            },
+          },
+        ],
+      },
+    }),
+  ],
 });
