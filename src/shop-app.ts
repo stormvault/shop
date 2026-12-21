@@ -78,9 +78,17 @@ export class ShopApp extends LitElement {
       display: none;
     }
 
+    .back-btn {
+      display: block;
+    }
+
     .cart-btn-container {
       position: relative;
       width: 40px;
+    }
+
+    .cart-btn-container > shop-icon-button {
+      display: block;
     }
 
     .announcer {
@@ -457,9 +465,9 @@ export class ShopApp extends LitElement {
     } else if (route.page === "detail") {
       this._detailCategoryName = route.categoryName;
       this._detailItemName = route.itemName;
-    } else if (route.page === "checkout") {
-      this._checkoutSubroute = route.checkoutState;
     }
+    this._checkoutSubroute =
+      route.page === "checkout" ? route.checkoutState : "";
 
     this._hasLoadedInitialPage = true;
     const shouldResetLayout = Boolean(previousPage);
@@ -470,19 +478,19 @@ export class ShopApp extends LitElement {
     const done = () => this._pageLoaded(shouldResetLayout);
     switch (page) {
       case "list":
-        void import("./shop-list").then(done);
+        void import("./shop-list").then(done, done);
         break;
       case "detail":
-        void import("./shop-detail").then(done);
+        void import("./shop-detail").then(done, done);
         break;
       case "cart":
-        void import("./shop-cart").then(done);
+        void import("./shop-cart").then(done, done);
         break;
       case "checkout":
-        void import("./shop-checkout").then(done);
+        void import("./shop-checkout").then(done, done);
         break;
       case "404":
-        void import("./shop-404-warning").then(done);
+        void import("./shop-404-warning").then(done, done);
         break;
       default:
         done();
@@ -511,14 +519,14 @@ export class ShopApp extends LitElement {
       this._lazyRaf1 = 0;
       this._lazyRaf2 = window.requestAnimationFrame(() => {
         this._lazyRaf2 = 0;
-        void import("./lazy-resources").then(() => {
+        const finishBootstrap = (loaded: boolean) => {
           if (!this.isConnected) {
             return;
           }
           if (import.meta.env.PROD && "serviceWorker" in navigator) {
-            void navigator.serviceWorker.register("/service-worker.js", {
-              scope: "/",
-            });
+            void navigator.serviceWorker
+              .register("/service-worker.js", { scope: "/" })
+              .catch(() => {});
           }
           if (!this._networkListenersAttached) {
             window.addEventListener("online", this._boundNetworkChange);
@@ -526,8 +534,14 @@ export class ShopApp extends LitElement {
             this._networkListenersAttached = true;
           }
           this._notifyNetworkStatus();
-          this.loadComplete = true;
-        });
+          if (loaded) {
+            this.loadComplete = true;
+          }
+        };
+        void import("./lazy-resources").then(
+          () => finishBootstrap(true),
+          () => finishBootstrap(false),
+        );
       });
     });
   }
@@ -696,8 +710,9 @@ export class ShopApp extends LitElement {
   private _onCheckoutRouteChanged(
     event: CustomEvent<PropertyChangedDetail<ShopCheckoutRoute>>,
   ): void {
-    const subPath = event.detail.value.path ?? "";
-    const fullPath = `/checkout${subPath.startsWith("/") ? subPath : `/${subPath}`}`;
+    const normalizedSub = (event.detail.value.path ?? "").replace(/^\/+/, "");
+    this._checkoutSubroute = normalizedSub;
+    const fullPath = normalizedSub ? `/checkout/${normalizedSub}` : "/checkout";
     if (window.location.pathname !== fullPath) {
       window.history.pushState(null, "", fullPath);
     }
@@ -741,25 +756,24 @@ export class ShopApp extends LitElement {
               aria-label="Categories"
               @click=${this._toggleDrawer}
             ></shop-icon-button>
-            <a class="back-btn" href="/list/${this.categoryName}" tabindex="-1">
-              <shop-icon-button
-                icon="arrow-back"
-                aria-label="Go back"
-              ></shop-icon-button>
-            </a>
+            <shop-icon-button
+              class="back-btn"
+              icon="arrow-back"
+              href="/list/${this.categoryName}"
+              aria-label="Go back"
+            ></shop-icon-button>
           </div>
           <div class="logo" main-title>
             <a href="/" aria-label="SHOP Home">SHOP</a>
           </div>
           <div class="cart-btn-container">
-            <a href="/cart" tabindex="-1">
-              <shop-icon-button
-                icon="shopping-cart"
-                aria-label="Shopping cart: ${this._computePluralizedQuantity(
-                  this.numItems,
-                )}"
-              ></shop-icon-button>
-            </a>
+            <shop-icon-button
+              icon="shopping-cart"
+              href="/cart"
+              aria-label="Shopping cart: ${this._computePluralizedQuantity(
+                this.numItems,
+              )}"
+            ></shop-icon-button>
             <div
               class="cart-badge"
               aria-hidden="true"
